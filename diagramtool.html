@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagramtool</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f4f0;color:#222;padding:16px}
+h1{font-size:16px;font-weight:500;color:#444;margin-bottom:14px}
+.panel{background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.section-title{font-size:10px;font-weight:600;color:#888;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.col{display:flex;flex-direction:column;gap:3px}
+label{font-size:11px;color:#666}
+input[type=text],input[type=number],select{font-size:12px;width:100%;padding:4px 6px;border:1px solid #ccc;border-radius:5px;background:#fafafa;color:#222}
+input[type=text]:focus,input[type=number]:focus,select:focus{outline:none;border-color:#888}
+input[type=number]{width:66px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.color-pick{width:30px;height:26px;padding:1px 2px;border:1px solid #ccc;border-radius:4px;cursor:pointer}
+canvas{border:1px solid #ccc;border-radius:8px;background:white;display:block;margin:0 auto}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font-size:12px;padding:5px 14px;cursor:pointer;border-radius:6px;font-family:inherit}
+.btn-primary{background:#185FA5;color:#fff;border:none}
+.btn-primary:hover{background:#1050a0}
+.btn-dl{background:#fff;color:#222;border:1px solid #bbb}
+.btn-dl:hover{background:#f0f0f0}
+.chk-row{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:#555}
+.grid-box{background:#f8f8f6;border:1px solid #e0e0e0;border-radius:7px;padding:10px 12px}
+.fn-table{width:100%;border-collapse:collapse;margin-top:4px}
+.fn-table th{font-size:10px;color:#888;font-weight:600;text-align:left;padding:0 4px 6px 4px;border-bottom:1px solid #e0e0e0;white-space:nowrap}
+.fn-table td{padding:5px 4px;vertical-align:middle}
+.fn-table tr:not(:last-child) td{border-bottom:1px solid #eee}
+.fn-table input[type=text]{font-size:12px;width:100%}
+.fn-table input[type=number]{font-size:12px;width:52px}
+.fn-error{color:#c0392b;font-size:11px;margin-top:2px;display:none}
+.example-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{font-size:11px;font-family:monospace;background:#f0f0ee;border:1px solid #ddd;border-radius:4px;padding:3px 8px;cursor:pointer;color:#333}
+.pill:hover{background:#e0eef8;color:#185FA5;border-color:#aac}
+.unit-preview{font-size:11px;color:#185FA5;margin-left:4px;font-weight:600}
+.step-info{margin-top:7px;font-size:11px;color:#888}
+code{font-family:monospace;font-size:11px;background:#f0f0ee;padding:1px 4px;border-radius:3px}
+.note{font-size:11px;color:#888;margin-top:5px}
+</style>
+</head>
+<body>
+
+<h1>Diagramtool</h1>
+
+<!-- ASSEN -->
+<div class="panel">
+  <div class="section-title">Assen & bereik</div>
+  <div class="grid2">
+    <div>
+      <div style="font-size:10px;font-weight:600;color:#aaa;margin-bottom:5px">X-AS</div>
+      <div class="row" style="gap:5px;margin-bottom:5px">
+        <div class="col"><label>Naam</label><input type="text" id="xlabel" value="x" oninput="draw()"></div>
+        <div class="col"><label>Eenheid</label>
+          <div style="display:flex;align-items:center;gap:4px">
+            <input type="text" id="xunit" value="" placeholder="bijv. s" oninput="draw()" style="flex:1">
+            <span class="unit-preview" id="xunit-preview"></span>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="gap:5px">
+        <div class="col"><label>Min</label><input type="number" id="xmin" value="0" oninput="draw()"></div>
+        <div class="col"><label>Max</label><input type="number" id="xmax" value="10" oninput="draw()"></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:10px;font-weight:600;color:#aaa;margin-bottom:5px">Y-AS</div>
+      <div class="row" style="gap:5px;margin-bottom:5px">
+        <div class="col"><label>Naam</label><input type="text" id="ylabel" value="y" oninput="draw()"></div>
+        <div class="col"><label>Eenheid</label>
+          <div style="display:flex;align-items:center;gap:4px">
+            <input type="text" id="yunit" value="" placeholder="bijv. m" oninput="draw()" style="flex:1">
+            <span class="unit-preview" id="yunit-preview"></span>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="gap:5px">
+        <div class="col"><label>Min</label><input type="number" id="ymin" value="0" oninput="draw()"></div>
+        <div class="col"><label>Max</label><input type="number" id="ymax" value="10" oninput="draw()"></div>
+      </div>
+    </div>
+  </div>
+  <div class="step-info" id="step-info"></div>
+</div>
+
+<!-- RASTER -->
+<div class="panel">
+  <div class="section-title">Raster</div>
+  <div class="grid2" style="gap:8px">
+    <div class="grid-box">
+      <div class="row" style="margin-bottom:8px">
+        <label class="chk-row"><input type="checkbox" id="showCoarse" checked onchange="draw()"> <b>Grof raster</b></label>
+      </div>
+      <div class="row" style="gap:6px">
+        <div class="col"><label>Kleur</label><input type="color" class="color-pick" id="coarseColor" value="#aaaaaa" oninput="draw()"></div>
+        <div class="col"><label>Dikte</label><input type="number" id="coarseW" value="0.8" min="0.3" max="4" step="0.1" oninput="draw()"></div>
+        <div class="col"><label>Stijl</label>
+          <select id="coarseStyle" onchange="draw()">
+            <option value="solid">Doorlopend</option>
+            <option value="dashed">Streepjes</option>
+            <option value="dotted">Punten</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="grid-box">
+      <div class="row" style="margin-bottom:8px">
+        <label class="chk-row"><input type="checkbox" id="showFine" onchange="draw()"> <b>Fijn raster</b></label>
+        <select id="fineDivide" onchange="draw()" style="font-size:12px;margin-left:auto;padding:3px 5px;border:1px solid #ccc;border-radius:5px">
+          <option value="2">÷2</option><option value="4">÷4</option>
+          <option value="5" selected>÷5</option><option value="10">÷10</option>
+        </select>
+      </div>
+      <div class="row" style="gap:6px">
+        <div class="col"><label>Kleur</label><input type="color" class="color-pick" id="fineColor" value="#dddddd" oninput="draw()"></div>
+        <div class="col"><label>Dikte</label><input type="number" id="fineW" value="0.4" min="0.1" max="2" step="0.1" oninput="draw()"></div>
+        <div class="col"><label>Stijl</label>
+          <select id="fineStyle" onchange="draw()">
+            <option value="solid">Doorlopend</option>
+            <option value="dashed">Streepjes</option>
+            <option value="dotted" selected>Punten</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OPMAAK -->
+<div class="panel">
+  <div class="section-title">Opmaak</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap">
+    <div class="col" style="flex:2;min-width:100px"><label>Titel</label><input type="text" id="title" placeholder="optioneel" oninput="draw()"></div>
+    <div class="col"><label>Lettergrootte</label><input type="number" id="fontsize" value="13" min="8" max="24" oninput="draw()"></div>
+    <div class="col"><label>Askleur</label><input type="color" class="color-pick" id="axisColor" value="#222222" oninput="draw()"></div>
+    <div class="col"><label>Asdikte</label><input type="number" id="axisw" value="1.5" min="0.5" max="5" step="0.5" oninput="draw()"></div>
+  </div>
+  <div class="row" style="margin-top:8px;gap:14px;flex-wrap:wrap">
+    <label class="chk-row"><input type="checkbox" id="showlabels" checked onchange="draw()"> Aslabels</label>
+    <label class="chk-row"><input type="checkbox" id="showticks" checked onchange="draw()"> Maatstreepjes</label>
+    <label class="chk-row"><input type="checkbox" id="showarrows" checked onchange="draw()"> Pijlen op assen</label>
+    <label class="chk-row"><input type="checkbox" id="showorigin" checked onchange="draw()"> Oorsprong</label>
+    <label class="chk-row"><input type="checkbox" id="prefixMode" checked onchange="draw()"> SI-prefix bij eenheid</label>
+  </div>
+</div>
+
+<!-- GRAFIEKEN -->
+<div class="panel">
+  <div class="section-title">Grafieken</div>
+  <p style="font-size:12px;color:#666;margin-bottom:8px;line-height:1.5">
+    Schrijf de formule met <code>x</code> als variabele, in de originele eenheden. De <b>naam</b> verschijnt als legenda in het diagram.
+  </p>
+  <div class="example-pills">
+    <span class="pill" onclick="insertExample('12e6 * Math.pow(0.5, x/8)')">Verval A₀=12MBq T½=8d</span>
+    <span class="pill" onclick="insertExample('2*x + 1')">2·x + 1</span>
+    <span class="pill" onclick="insertExample('x**2')">x²</span>
+    <span class="pill" onclick="insertExample('x**3 - 2*x')">x³ − 2x</span>
+    <span class="pill" onclick="insertExample('Math.sqrt(x)')">√x</span>
+    <span class="pill" onclick="insertExample('Math.sin(x)')">sin(x)</span>
+    <span class="pill" onclick="insertExample('Math.cos(x)')">cos(x)</span>
+    <span class="pill" onclick="insertExample('1/x')">1/x</span>
+    <span class="pill" onclick="insertExample('Math.exp(x)')">eˣ</span>
+    <span class="pill" onclick="insertExample('Math.log(x)')">ln(x)</span>
+    <span class="pill" onclick="insertExample('Math.abs(x)')">|x|</span>
+  </div>
+  <div style="overflow-x:auto;margin-top:12px">
+    <table class="fn-table">
+      <thead><tr>
+        <th style="width:20px"></th>
+        <th>Formule (in originele eenheden)</th>
+        <th style="width:130px">Naam in legenda</th>
+        <th style="width:34px">Kleur</th>
+        <th style="width:56px">Dikte</th>
+        <th style="width:32px">Aan</th>
+        <th style="width:28px"></th>
+      </tr></thead>
+      <tbody id="fn-tbody"></tbody>
+    </table>
+  </div>
+  <div style="margin-top:10px">
+    <button class="btn-dl" onclick="addFn()" style="padding:4px 12px">+ Grafiek toevoegen</button>
+  </div>
+  <div style="margin-top:12px;padding:10px 12px;background:#f8f8f6;border-radius:7px;border:1px solid #e0e0e0">
+    <div style="font-size:10px;font-weight:600;color:#aaa;margin-bottom:6px">NOTATIE</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:11px">
+      <div><code>12e6 * Math.pow(0.5, x/8)</code> <span style="color:#888">→ vervalkromme</span></div>
+      <div><code>x**2</code> <span style="color:#888">→ x²</span></div>
+      <div><code>Math.sqrt(x)</code> <span style="color:#888">→ √x</span></div>
+      <div><code>Math.sin(x)</code> <span style="color:#888">→ sin(x)</span></div>
+      <div><code>Math.log(x)</code> <span style="color:#888">→ ln(x)</span></div>
+      <div><code>Math.exp(x)</code> <span style="color:#888">→ eˣ</span></div>
+    </div>
+    <div class="note" style="margin-top:6px">Vermenigvuldigen altijd met <code>*</code> — schrijf <code>12e6</code> voor 12×10⁶.</div>
+  </div>
+</div>
+
+<canvas id="c" width="700" height="500"></canvas>
+
+<div class="btn-row">
+  <button class="btn-primary" onclick="draw()">Teken</button>
+  <button class="btn-dl" onclick="dl('png')">↓ PNG</button>
+  <button class="btn-dl" onclick="dl('svg')">↓ SVG</button>
+</div>
+
+<script>
+let fns=[], fnCount=0;
+const COLORS=['#e05030','#185FA5','#1D9E75','#BA7517','#8B4FD0','#D4537E'];
+
+const SI_PREFIXES=[
+  {factor:1e15,sym:'P'},{factor:1e12,sym:'T'},{factor:1e9,sym:'G'},
+  {factor:1e6,sym:'M'},{factor:1e3,sym:'k'},{factor:1,sym:''},
+  {factor:1e-3,sym:'m'},{factor:1e-6,sym:'µ'},{factor:1e-9,sym:'n'},
+  {factor:1e-12,sym:'p'},{factor:1e-15,sym:'f'},
+];
+
+function chooseSIPrefix(absMax,useSI){
+  if(!useSI||absMax===0) return {factor:1,sym:''};
+  if(absMax>=1&&absMax<1000) return {factor:1,sym:''};
+  for(const p of SI_PREFIXES) if(absMax>=p.factor*0.9999) return p;
+  return {factor:1,sym:''};
+}
+
+function fmtScaled(value,step,prefixFactor){
+  const scaled=value/prefixFactor;
+  const stepScaled=step/prefixFactor;
+  if(scaled===0) return '0';
+  const d=Math.max(0,Math.ceil(-Math.log10(Math.abs(stepScaled))+0.001));
+  return String(parseFloat(scaled.toFixed(d)));
+}
+
+function axisLabel(name,unit,prefixSym){
+  if(!unit) return name;
+  if(prefixSym==='') return name+' ('+unit+')';
+  return name+' ('+prefixSym+unit+')';
+}
+
+function niceStep(range){
+  if(range<=0) return 1;
+  const rough=range/10;
+  const mag=Math.pow(10,Math.floor(Math.log10(rough)));
+  const norm=rough/mag;
+  let nice;
+  if(norm<1.5) nice=1;
+  else if(norm<3) nice=2;
+  else if(norm<7) nice=5;
+  else nice=10;
+  return nice*mag;
+}
+
+function gv(id){return document.getElementById(id).value}
+function gb(id){return document.getElementById(id).checked}
+function g(id){return document.getElementById(id)}
+
+function setDash(ctx,style,lw){
+  if(style==='dashed') ctx.setLineDash([lw*4,lw*3]);
+  else if(style==='dotted') ctx.setLineDash([lw,lw*2.5]);
+  else ctx.setLineDash([]);
+}
+
+function addFn(expr){
+  const id=fnCount++;
+  fns.push({id,expr:expr||'',color:COLORS[fns.length%COLORS.length],label:'',width:2,visible:true});
+  renderFnList();draw();
+  setTimeout(()=>{const el=g('fn-expr-'+fns[fns.length-1].id);if(el)el.focus();},50);
+}
+function removeFn(id){fns=fns.filter(f=>f.id!==id);renderFnList();draw();}
+function updateFn(id,key,val){const f=fns.find(f=>f.id===id);if(f){f[key]=val;draw();}}
+function validateFn(id){
+  const f=fns.find(f=>f.id===id);
+  const errEl=g('err-'+id);
+  if(!f||!errEl) return;
+  if(!f.expr.trim()){errEl.style.display='none';return;}
+  try{new Function('x','Math','"use strict";return ('+f.expr+')')(1,Math);errEl.style.display='none';}
+  catch(e){errEl.textContent='⚠ Fout: '+e.message;errEl.style.display='block';}
+}
+function insertExample(expr){
+  const empty=fns.find(f=>!f.expr.trim());
+  if(empty){empty.expr=expr;renderFnList();draw();setTimeout(()=>validateFn(empty.id),50);}
+  else addFn(expr);
+}
+function renderFnList(){
+  const el=g('fn-tbody');
+  if(!fns.length){
+    el.innerHTML='<tr><td colspan="7" style="padding:12px 4px;font-size:12px;color:#aaa">Nog geen grafieken — klik "+ Grafiek toevoegen"</td></tr>';
+    return;
+  }
+  el.innerHTML=fns.map(f=>'<tr>'
+    +'<td><div style="width:14px;height:14px;border-radius:3px;background:'+f.color+'"></div></td>'
+    +'<td>'
+    +'<input type="text" id="fn-expr-'+f.id+'" value="'+f.expr.replace(/"/g,'&quot;')+'"'
+    +' placeholder="bijv.  12e6 * Math.pow(0.5, x/8)"'
+    +' oninput="updateFn('+f.id+',\'expr\',this.value);validateFn('+f.id+')"'
+    +' style="width:100%;font-family:monospace;font-size:13px;background:#f8f8f6;padding:4px 6px;border:1px solid #ccc;border-radius:5px">'
+    +'<div id="err-'+f.id+'" class="fn-error"></div>'
+    +'</td>'
+    +'<td><input type="text" value="'+f.label+'" placeholder="bijv. ¹³¹I" oninput="updateFn('+f.id+',\'label\',this.value)"></td>'
+    +'<td><input type="color" class="color-pick" value="'+f.color+'" onchange="updateFn('+f.id+',\'color\',this.value);renderFnList()"></td>'
+    +'<td><input type="number" value="'+f.width+'" min="0.5" max="8" step="0.5" oninput="updateFn('+f.id+',\'width\',+this.value)" style="width:50px"></td>'
+    +'<td style="text-align:center"><input type="checkbox" '+(f.visible?'checked':'')+' onchange="updateFn('+f.id+',\'visible\',this.checked)"></td>'
+    +'<td><button onclick="removeFn('+f.id+')" style="padding:2px 6px;background:#fff;border:1px solid #ddd;border-radius:4px;cursor:pointer;font-size:11px;color:#999">✕</button></td>'
+    +'</tr>'
+  ).join('');
+}
+
+function draw(){
+  const canvas=g('c'), ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const xmin=+gv('xmin'), xmax=+gv('xmax');
+  const ymin=+gv('ymin'), ymax=+gv('ymax');
+  const fs=+gv('fontsize')||13;
+  const axw=+gv('axisw')||1.5;
+  const axCol=gv('axisColor')||'#222';
+  const xlabel=gv('xlabel')||'x', ylabel=gv('ylabel')||'y';
+  const xunit=gv('xunit'), yunit=gv('yunit'), title=gv('title');
+  const showCoarse=gb('showCoarse'), showFine=gb('showFine');
+  const coarseColor=gv('coarseColor'), coarseW=+gv('coarseW'), coarseStyle=gv('coarseStyle');
+  const fineColor=gv('fineColor'), fineW=+gv('fineW'), fineStyle=gv('fineStyle'), fineDivide=+gv('fineDivide');
+  const showlabels=gb('showlabels'), showticks=gb('showticks'), showarrows=gb('showarrows'), showorigin=gb('showorigin');
+  const useSI=gb('prefixMode');
+
+  const xstep=niceStep(xmax-xmin), ystep=niceStep(ymax-ymin);
+  const absXmax=Math.max(Math.abs(xmin),Math.abs(xmax));
+  const absYmax=Math.max(Math.abs(ymin),Math.abs(ymax));
+  const xPfx=chooseSIPrefix(absXmax,useSI);
+  const yPfx=chooseSIPrefix(absYmax,useSI);
+
+  g('xunit-preview').textContent=(xPfx.sym&&xunit)?'→ '+xPfx.sym+xunit:'';
+  g('yunit-preview').textContent=(yPfx.sym&&yunit)?'→ '+yPfx.sym+yunit:'';
+
+  const xcount=Math.round((xmax-xmin)/xstep)+1, ycount=Math.round((ymax-ymin)/ystep)+1;
+  g('step-info').textContent='x-stap: '+fmtScaled(xstep,xstep,xPfx.factor)+xPfx.sym+(xunit||'')+' ('+xcount+' labels) · y-stap: '+fmtScaled(ystep,ystep,yPfx.factor)+yPfx.sym+(yunit||'')+' ('+ycount+' labels)';
+
+  ctx.font=(fs-1)+'px sans-serif';
+  const sampleY=fmtScaled(ymax,ystep,yPfx.factor);
+  const yLabelW=Math.max(ctx.measureText(sampleY).width+8,32);
+  const ml=yLabelW+18, mr=38, mt=title?54:32, mb=56;
+  const pw=W-ml-mr, ph=H-mt-mb;
+  const toX=x=>ml+(x-xmin)/(xmax-xmin)*pw;
+  const toY=y=>mt+ph-(y-ymin)/(ymax-ymin)*ph;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+
+  if(title){
+    ctx.fillStyle='#111'; ctx.font='500 '+(fs+3)+'px sans-serif';
+    ctx.textAlign='center'; ctx.fillText(title,W/2,mt-14);
+  }
+
+  ctx.save(); ctx.beginPath(); ctx.rect(ml-1,mt-1,pw+2,ph+2); ctx.clip();
+
+  if(showFine){
+    const fstepX=xstep/fineDivide, fstepY=ystep/fineDivide;
+    ctx.strokeStyle=fineColor; ctx.lineWidth=fineW; setDash(ctx,fineStyle,fineW);
+    for(let x=Math.ceil(xmin/fstepX)*fstepX;x<=xmax+1e-9;x+=fstepX){
+      const px=toX(x); ctx.beginPath();ctx.moveTo(px,mt);ctx.lineTo(px,mt+ph);ctx.stroke();
+    }
+    for(let y=Math.ceil(ymin/fstepY)*fstepY;y<=ymax+1e-9;y+=fstepY){
+      const py=toY(y); ctx.beginPath();ctx.moveTo(ml,py);ctx.lineTo(ml+pw,py);ctx.stroke();
+    }
+  }
+  if(showCoarse){
+    ctx.strokeStyle=coarseColor; ctx.lineWidth=coarseW; setDash(ctx,coarseStyle,coarseW);
+    for(let x=Math.ceil(xmin/xstep)*xstep;x<=xmax+1e-9;x+=xstep){
+      const px=toX(x); ctx.beginPath();ctx.moveTo(px,mt);ctx.lineTo(px,mt+ph);ctx.stroke();
+    }
+    for(let y=Math.ceil(ymin/ystep)*ystep;y<=ymax+1e-9;y+=ystep){
+      const py=toY(y); ctx.beginPath();ctx.moveTo(ml,py);ctx.lineTo(ml+pw,py);ctx.stroke();
+    }
+  }
+  ctx.restore(); ctx.setLineDash([]);
+
+  ctx.strokeStyle=axCol; ctx.lineWidth=axw;
+  ctx.beginPath();ctx.moveTo(ml,mt);ctx.lineTo(ml,mt+ph);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
+
+  if(showarrows){
+    ctx.fillStyle=axCol; const as=7;
+    ctx.beginPath();ctx.moveTo(ml+pw+as,mt+ph);ctx.lineTo(ml+pw,mt+ph-4);ctx.lineTo(ml+pw,mt+ph+4);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(ml,mt-as);ctx.lineTo(ml-4,mt-as+7);ctx.lineTo(ml+4,mt-as+7);ctx.closePath();ctx.fill();
+  }
+
+  ctx.font=(fs-1)+'px sans-serif';
+  if(showlabels||showticks){
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    for(let x=Math.ceil(xmin/xstep)*xstep;x<=xmax+1e-9;x+=xstep){
+      const px=toX(x);
+      if(showticks){ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(px,mt+ph);ctx.lineTo(px,mt+ph+5);ctx.stroke();}
+      if(showlabels){ctx.fillStyle='#333';ctx.fillText(fmtScaled(x,xstep,xPfx.factor),px,mt+ph+7);}
+    }
+    ctx.textAlign='right'; ctx.textBaseline='middle';
+    for(let y=Math.ceil(ymin/ystep)*ystep;y<=ymax+1e-9;y+=ystep){
+      const py=toY(y);
+      if(showticks){ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(ml,py);ctx.lineTo(ml-5,py);ctx.stroke();}
+      if(showlabels){ctx.fillStyle='#333';ctx.fillText(fmtScaled(y,ystep,yPfx.factor),ml-8,py);}
+    }
+  }
+  if(showorigin&&xmin<=0&&ymin<=0){
+    ctx.fillStyle='#aaa'; ctx.font=(fs-1)+'px sans-serif';
+    ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText('0',ml-8,mt+ph+7);
+  }
+
+  ctx.fillStyle='#111'; ctx.font=fs+'px sans-serif';
+  ctx.textAlign='right'; ctx.textBaseline='bottom';
+  ctx.fillText(axisLabel(xlabel,xunit,xPfx.sym),ml+pw+34,mt+ph+mb-6);
+  ctx.save();
+  ctx.translate(13,mt+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(axisLabel(ylabel,yunit,yPfx.sym),0,0);
+  ctx.restore();
+
+  ctx.strokeStyle='#ccc'; ctx.lineWidth=0.5; ctx.setLineDash([]);
+  ctx.strokeRect(ml,mt,pw,ph);
+
+  ctx.save(); ctx.beginPath(); ctx.rect(ml,mt,pw,ph); ctx.clip();
+  fns.forEach(fn=>{
+    if(!fn.visible||!fn.expr.trim()) return;
+    try{
+      const f=new Function('x','Math','"use strict";return ('+fn.expr+')');
+      ctx.beginPath(); ctx.strokeStyle=fn.color; ctx.lineWidth=fn.width||2;
+      ctx.lineJoin='round'; ctx.setLineDash([]);
+      const steps=pw*3; let started=false;
+      for(let i=0;i<=steps;i++){
+        const xv=xmin+(xmax-xmin)*i/steps;
+        let yv; try{yv=f(xv,Math);}catch(e){continue;}
+        if(!isFinite(yv)){started=false;continue;}
+        const px=toX(xv), py=toY(yv);
+        if(!started){ctx.moveTo(px,py);started=true;}else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }catch(e){}
+  });
+  ctx.restore(); ctx.setLineDash([]);
+
+  const vis=fns.filter(f=>f.visible&&f.expr.trim()&&f.label.trim());
+  if(vis.length>0){
+    let ly2=mt+10;
+    vis.forEach(f=>{
+      ctx.strokeStyle=f.color; ctx.lineWidth=f.width||2; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(ml+8,ly2+2); ctx.lineTo(ml+28,ly2+2); ctx.stroke();
+      ctx.fillStyle='#222'; ctx.font=(fs-1)+'px sans-serif';
+      ctx.textAlign='left'; ctx.textBaseline='middle';
+      ctx.fillText(f.label,ml+32,ly2+2);
+      ly2+=fs+5;
+    });
+  }
+}
+
+function dl(type){
+  const canvas=g('c');
+  if(type==='png'){
+    const a=document.createElement('a');
+    a.download='diagram.png';
+    a.href=canvas.toDataURL('image/png',1);
+    a.click();
+    return;
+  }
+  const W=canvas.width, H=canvas.height;
+  const xmin=+gv('xmin'), xmax=+gv('xmax'), ymin=+gv('ymin'), ymax=+gv('ymax');
+  const xstep=niceStep(xmax-xmin), ystep=niceStep(ymax-ymin);
+  const fs=+gv('fontsize')||13, axw=+gv('axisw')||1.5, axCol=gv('axisColor')||'#222';
+  const xlabel=gv('xlabel')||'x', ylabel=gv('ylabel')||'y';
+  const xunit=gv('xunit'), yunit=gv('yunit'), title=gv('title');
+  const showCoarse=gb('showCoarse'), showFine=gb('showFine');
+  const coarseColor=gv('coarseColor'), coarseW=+gv('coarseW'), coarseStyle=gv('coarseStyle');
+  const fineColor=gv('fineColor'), fineW=+gv('fineW'), fineStyle=gv('fineStyle'), fineDivide=+gv('fineDivide');
+  const showlabels=gb('showlabels'), showarrows=gb('showarrows');
+  const useSI=gb('prefixMode');
+  const absXmax=Math.max(Math.abs(xmin),Math.abs(xmax));
+  const absYmax=Math.max(Math.abs(ymin),Math.abs(ymax));
+  const xPfx=chooseSIPrefix(absXmax,useSI);
+  const yPfx=chooseSIPrefix(absYmax,useSI);
+  const sampleY=fmtScaled(ymax,ystep,yPfx.factor);
+  const yLabelW=Math.max(sampleY.length*7+8,32);
+  const ml=yLabelW+18, mr=38, mt=title?54:32, mb=56;
+  const pw=W-ml-mr, ph=H-mt-mb;
+  const toX=x=>(ml+(x-xmin)/(xmax-xmin)*pw).toFixed(2);
+  const toY=y=>(mt+ph-(y-ymin)/(ymax-ymin)*ph).toFixed(2);
+  function da(style,lw){
+    if(style==='dashed') return 'stroke-dasharray="'+(lw*4)+' '+(lw*3)+'"';
+    if(style==='dotted') return 'stroke-dasharray="'+lw+' '+(lw*2.5)+'"';
+    return '';
+  }
+  let s=['<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'">'];
+  s.push('<rect width="'+W+'" height="'+H+'" fill="white"/>');
+  s.push('<clipPath id="plot"><rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'"/></clipPath>');
+  if(title) s.push('<text x="'+(W/2)+'" y="'+(mt-14)+'" text-anchor="middle" font-size="'+(fs+3)+'" font-weight="500" fill="#111">'+title+'</text>');
+  if(showFine){
+    const fstepX=xstep/fineDivide, fstepY=ystep/fineDivide, d=da(fineStyle,fineW);
+    for(let x=Math.ceil(xmin/fstepX)*fstepX;x<=xmax+1e-9;x+=fstepX)
+      s.push('<line clip-path="url(#plot)" x1="'+toX(x)+'" y1="'+mt+'" x2="'+toX(x)+'" y2="'+(mt+ph)+'" stroke="'+fineColor+'" stroke-width="'+fineW+'" '+d+'/>');
+    for(let y=Math.ceil(ymin/fstepY)*fstepY;y<=ymax+1e-9;y+=fstepY)
+      s.push('<line clip-path="url(#plot)" x1="'+ml+'" y1="'+toY(y)+'" x2="'+(ml+pw)+'" y2="'+toY(y)+'" stroke="'+fineColor+'" stroke-width="'+fineW+'" '+d+'/>');
+  }
+  if(showCoarse){
+    const d=da(coarseStyle,coarseW);
+    for(let x=Math.ceil(xmin/xstep)*xstep;x<=xmax+1e-9;x+=xstep)
+      s.push('<line clip-path="url(#plot)" x1="'+toX(x)+'" y1="'+mt+'" x2="'+toX(x)+'" y2="'+(mt+ph)+'" stroke="'+coarseColor+'" stroke-width="'+coarseW+'" '+d+'/>');
+    for(let y=Math.ceil(ymin/ystep)*ystep;y<=ymax+1e-9;y+=ystep)
+      s.push('<line clip-path="url(#plot)" x1="'+ml+'" y1="'+toY(y)+'" x2="'+(ml+pw)+'" y2="'+toY(y)+'" stroke="'+coarseColor+'" stroke-width="'+coarseW+'" '+d+'/>');
+  }
+  s.push('<line x1="'+ml+'" y1="'+mt+'" x2="'+ml+'" y2="'+(mt+ph)+'" stroke="'+axCol+'" stroke-width="'+axw+'"/>');
+  s.push('<line x1="'+ml+'" y1="'+(mt+ph)+'" x2="'+(ml+pw)+'" y2="'+(mt+ph)+'" stroke="'+axCol+'" stroke-width="'+axw+'"/>');
+  if(showarrows){
+    s.push('<polygon points="'+(ml+pw+7)+','+(mt+ph)+' '+(ml+pw)+','+(mt+ph-4)+' '+(ml+pw)+','+(mt+ph+4)+'" fill="'+axCol+'"/>');
+    s.push('<polygon points="'+ml+','+(mt-7)+' '+(ml-4)+','+mt+' '+(ml+4)+','+mt+'" fill="'+axCol+'"/>');
+  }
+  if(showlabels){
+    for(let x=Math.ceil(xmin/xstep)*xstep;x<=xmax+1e-9;x+=xstep)
+      s.push('<text x="'+toX(x)+'" y="'+(mt+ph+20)+'" text-anchor="middle" font-size="'+(fs-1)+'" fill="#333">'+fmtScaled(x,xstep,xPfx.factor)+'</text>');
+    for(let y=Math.ceil(ymin/ystep)*ystep;y<=ymax+1e-9;y+=ystep)
+      s.push('<text x="'+(ml-8)+'" y="'+toY(y)+'" text-anchor="end" dominant-baseline="middle" font-size="'+(fs-1)+'" fill="#333">'+fmtScaled(y,ystep,yPfx.factor)+'</text>');
+  }
+  s.push('<text x="'+(ml+pw+34)+'" y="'+(mt+ph+mb-6)+'" text-anchor="end" font-size="'+fs+'" fill="#111">'+axisLabel(xlabel,xunit,xPfx.sym)+'</text>');
+  s.push('<text transform="translate(13,'+(mt+ph/2)+') rotate(-90)" text-anchor="middle" font-size="'+fs+'" fill="#111">'+axisLabel(ylabel,yunit,yPfx.sym)+'</text>');
+  fns.forEach(fn=>{
+    if(!fn.visible||!fn.expr.trim()) return;
+    try{
+      const f=new Function('x','Math','"use strict";return ('+fn.expr+')');
+      const steps=pw*3; let pts=[];
+      for(let i=0;i<=steps;i++){
+        const xv=xmin+(xmax-xmin)*i/steps;
+        let yv; try{yv=f(xv,Math);}catch(e){continue;}
+        if(!isFinite(yv)){
+          if(pts.length>1) s.push('<polyline clip-path="url(#plot)" points="'+pts.join(' ')+'" fill="none" stroke="'+fn.color+'" stroke-width="'+(fn.width||2)+'" stroke-linejoin="round"/>');
+          pts=[];continue;
+        }
+        pts.push(toX(xv)+','+toY(yv));
+      }
+      if(pts.length>1) s.push('<polyline clip-path="url(#plot)" points="'+pts.join(' ')+'" fill="none" stroke="'+fn.color+'" stroke-width="'+(fn.width||2)+'" stroke-linejoin="round"/>');
+    }catch(e){}
+  });
+  const vis=fns.filter(f=>f.visible&&f.expr.trim()&&f.label.trim());
+  if(vis.length>0){
+    let ly2=mt+12;
+    vis.forEach(f=>{
+      s.push('<line x1="'+(ml+8)+'" y1="'+(ly2+2)+'" x2="'+(ml+28)+'" y2="'+(ly2+2)+'" stroke="'+f.color+'" stroke-width="'+(f.width||2)+'" stroke-linejoin="round"/>');
+      s.push('<text x="'+(ml+32)+'" y="'+(ly2+6)+'" font-size="'+(fs-1)+'" fill="#222">'+f.label+'</text>');
+      ly2+=fs+5;
+    });
+  }
+  s.push('<rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="#ccc" stroke-width="0.5"/>');
+  s.push('</svg>');
+  const blob=new Blob([s.join('\n')],{type:'image/svg+xml'});
+  const a=document.createElement('a');
+  a.download='diagram.svg';
+  a.href=URL.createObjectURL(blob);
+  a.click();
+}
+
+renderFnList();
+draw();
+</script>
+</body>
+</html>
